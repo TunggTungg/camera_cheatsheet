@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine Vision Lens Calculator - Robot Pick & Place</title>
+    <style>
+        :root { --primary: #0056b3; --bg: #f4f7f6; --card: #ffffff; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: var(--card); padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h2 { color: var(--primary); margin-top: 0; border-bottom: 2px solid var(--primary); padding-bottom: 5px; font-size: 1.2rem; }
+        .input-group { margin-bottom: 12px; }
+        label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.9rem; }
+        input, select { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #004085; }
+        .result-item { margin-bottom: 10px; padding: 8px; background: #eef5fc; border-left: 4px solid var(--primary); border-radius: 2px; }
+        .result-item strong { color: #111; }
+        .badge { display: inline-block; padding: 2px 8px; font-size: 0.8rem; border-radius: 12px; background: #28a745; color: white; margin-left: 5px; }
+        @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- INPUT FORM -->
+    <div class="card">
+        <h2>📥 1. Thông Số Đầu Vào</h2>
+        
+        <div class="input-group">
+            <label>Khay hàng - Chiều ngang (mm):</label>
+            <input type="number" id="trayW" value="300">
+        </div>
+        <div class="input-group">
+            <label>Khay hàng - Chiều cao (mm):</label>
+            <input type="number" id="trayH" value="200">
+        </div>
+        <div class="input-group">
+            <label>Khoảng cách gá dự kiến WD (mm):</label>
+            <input type="number" id="wdInput" value="600">
+        </div>
+
+        <h2>📷 2. Cảm Biến Camera</h2>
+        <div class="input-group">
+            <label>Preset Cảm biến:</label>
+            <select id="sensorPreset" onchange="updateSensorPreset()">
+                <option value="imx226">Sony IMX226 (1/1.7", 12.2MP, 1.85 µm)</option>
+                <option value="custom">Custom (Tùy chỉnh)</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>Kích thước Cảm biến H x V (mm):</label>
+            <div style="display:flex; gap:5px;">
+                <input type="number" step="0.1" id="sensorW" value="7.4" readonly>
+                <input type="number" step="0.1" id="sensorH" value="5.5" readonly>
+            </div>
+        </div>
+        <div class="input-group">
+            <label>Kích thước Pixel (µm):</label>
+            <input type="number" step="0.01" id="pixelSize" value="1.85" readonly>
+        </div>
+        <div class="input-group">
+            <label>Độ phân giải ngang (px):</label>
+            <input type="number" id="resX" value="4096" readonly>
+        </div>
+
+        <button onclick="calculateLens()">🚀 TÍNH TOÁN THÔNG SỐ LENS</button>
+    </div>
+
+    <!-- OUTPUT RESULTS -->
+    <div class="card">
+        <h2>🎯 3. Khuyến Nghị Chọn Lens (Outputs)</h2>
+        <div id="results">
+            <p style="color:#777; font-style:italic;">Nhấn nút "TÍNH TOÁN" để xem đề xuất chi tiết...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+const standardFocals = [6, 8, 12, 16, 25, 35, 50, 75];
+
+function updateSensorPreset() {
+    const preset = document.getElementById('sensorPreset').value;
+    const isCustom = preset === 'custom';
+    
+    document.getElementById('sensorW').readOnly = !isCustom;
+    document.getElementById('sensorH').readOnly = !isCustom;
+    document.getElementById('pixelSize').readOnly = !isCustom;
+    document.getElementById('resX').readOnly = !isCustom;
+
+    if (preset === 'imx226') {
+        document.getElementById('sensorW').value = 7.4;
+        document.getElementById('sensorH').value = 5.5;
+        document.getElementById('pixelSize').value = 1.85;
+        document.getElementById('resX').value = 4096;
+    }
+}
+
+function calculateLens() {
+    const trayW = parseFloat(document.getElementById('trayW').value);
+    const trayH = parseFloat(document.getElementById('trayH').value);
+    const wd = parseFloat(document.getElementById('wdInput').value);
+    const sensorW = parseFloat(document.getElementById('sensorW').value);
+    const sensorH = parseFloat(document.getElementById('sensorH').value);
+    const pixelSize = parseFloat(document.getElementById('pixelSize').value);
+    const resX = parseFloat(document.getElementById('resX').value);
+
+    // 1. FOV Margin 15%
+    const fovW = trayW * 1.15;
+    const fovH = trayH * 1.15;
+
+    // 2. Focal calculation
+    const fW = (sensorW * wd) / (fovW + sensorW);
+    const fH = (sensorH * wd) / (fovH + sensorH);
+    const fCalc = Math.min(fW, fH);
+
+    // 3. Select commercial focal length (Floor)
+    let fSelect = standardFocals[0];
+    for (let f of standardFocals) {
+        if (f <= fCalc) fSelect = f;
+        else break;
+    }
+
+    // 4. Real WD
+    const wdReal = Math.round((fSelect * (fovW + sensorW)) / sensorW);
+
+    // 5. Resolution & Optics Requirements
+    const lpMmRequired = Math.round(1000 / (2 * pixelSize));
+    const pmm = (resX / fovW).toFixed(2);
+    const subpixelAcc = (0.2 / pmm).toFixed(3);
+
+    // Render HTML
+    document.getElementById('results').innerHTML = `
+        <div class="result-item">
+            <strong>1. Tiêu cự Lens nên chọn (f):</strong> 
+            <span style="font-size:1.2rem; color:var(--primary); font-weight:bold;">${fSelect} mm</span>
+            <span class="badge">Chuẩn thương mại</span>
+            <br><small>(Tiêu cự tính toán lý thuyết: ${fCalc.toFixed(2)} mm)</small>
+        </div>
+
+        <div class="result-item">
+            <strong>2. Khoảng cách gá camera thực tế (WD):</strong> 
+            <b>${wdReal} mm</b>
+            <br><small>(Đã điều chỉnh theo Lens ${fSelect}mm & FOV ${fovW.toFixed(0)}x${fovH.toFixed(0)}mm)</small>
+        </div>
+
+        <div class="result-item">
+            <strong>3. Độ phân giải quang học (lp/mm):</strong> 
+            <b style="color:#d9534f;">≥ ${lpMmRequired} lp/mm</b>
+            <br><small>Hỗ trợ 2 cách xem Datasheet: MTF ≥ 40% @ ${lpMmRequired}lp/mm HOẶC Center/Margin ≥ ${lpMmRequired}lp/mm</small>
+        </div>
+
+        <div class="result-item">
+            <strong>4. Độ méo quang học (Distortion):</strong>
+            <ul>
+                <li>TV Distortion: <b>< 0.2%</b></li>
+                <li>Optical Distortion: <b>< 0.3%</b></li>
+            </ul>
+        </div>
+
+        <div class="result-item">
+            <strong>5. Khai thác & Khấu độ khuyến nghị:</strong>
+            <ul>
+                <li>Manual Iris với Vít khóa (Lock Screw).</li>
+                <li>Khép khẩu: <b>F4.0 - F8.0</b> (Điểm ngọt MTF & DOF).</li>
+                <li>Tương thích ngàm: <b>2/3" Lens</b> trên 1/1.7" Sensor.</li>
+            </ul>
+        </div>
+
+        <div class="result-item" style="background:#e8f8f5; border-color:#2ecc71;">
+            <strong>6. Dự toán độ chính xác Robot Pick & Place:</strong>
+            <br>• Mật độ điểm ảnh (PMM): <b>${pmm} px/mm</b>
+            <br>• Sai số định vị tâm Sub-pixel (0.2px): <b>±${subpixelAcc} mm</b>
+        </div>
+    `;
+}
+
+// Initial Run
+calculateLens();
+</script>
+</body>
+</html>
