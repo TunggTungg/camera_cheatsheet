@@ -161,7 +161,7 @@ Méo quang học làm sai lệch tọa độ gắp của Robot. Hai thông số 
 ## ⚙️ 6. Quy Tắc Ghép Nối & Checklist Triển Khai
 
 ### 6.1. Quy tắc ghép nối Sensor & Lens
-$$\mathbf{Sensor\_Size_{Lens} \ge Sensor\_Size_{Camera}}$$
+$$\mathbf{{Sensor}_{{Size}_{Lens}} \ge {Sensor}_{{Size}_{Camera}}}$$
 
 * **Ví dụ:** Camera dùng cảm biến $1/1.7"$ (đường chéo $9.33\text{ mm}$) $\rightarrow$ Dùng Lens **$2/3"$** (đường chéo $11\text{ mm}$) là **CỰC KỲ TỐT**.
 * **Ưu điểm:** Loại bỏ hiện tượng tối 4 góc (Vignetting), tận dụng "vùng quang học vàng" ở tâm Lens giúp ảnh nét đều từ tâm ra rìa và giảm độ méo (Distortion).
@@ -178,7 +178,7 @@ $$\mathbf{Sensor\_Size_{Lens} \ge Sensor\_Size_{Camera}}$$
 
 Để nhanh chóng xác định cấu hình Lens chuẩn cho từng khay hàng và khoảng cách gá lắp mà không cần tính tay, truy cập công cụ tính toán tự động:
 
-👉 **[LINK TOOL TÍNH TOÁN LENS MACHINE VISION ONLINE](https://<your-username>.github.io/<your-repo-name>/)**
+👉 **[LINK TOOL TÍNH TOÁN LENS MACHINE VISION ONLINE](https://tunggtungg.github.io/camera_cheatsheet/)**
 
 ### 🛠️ Tính năng của Tool:
 * Presets sẵn cho cảm biến cao cấp **Sony IMX226 (12.2MP)** và tùy chọn cảm biến bất kỳ.
