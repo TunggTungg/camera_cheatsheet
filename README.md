@@ -41,9 +41,14 @@ $$WD_{thực} = \frac{f\_chọn \times FOV}{Sensor\_Size}$$
 
 ---
 
-### 2.3. Mật độ điểm ảnh (PMM - Pixels Per Millimeter)
+### 2.3. Mật độ điểm ảnh (MMP - Millimeter Per Pixels)
 Dùng để đánh giá độ chi tiết hình ảnh thu được:
-$$PMM = \frac{\text{Số Pixel của Camera (Chiều ngang)}}{\text{Chiều rộng FOV (mm)}}$$
+
+$$MMP = \frac{\text{Chiều rộng FOV (mm)}}{\text{Số Pixel của Camera (Chiều ngang)}}$$
+
+Ví dụ: Vùng chụp $300\text{ mm}$, bạn cần Robot gắp chính xác $\pm 0.2\text{ mm}$:
+
+* Chọn camera 5 MP ($2592 \times 1944$ pixels): $1\text{ pixel} \approx 300 / 2592 \approx 0.115\text{ mm}$ $\rightarrow$ Đáp ứng đủ chính xác.
 
 ---
 
